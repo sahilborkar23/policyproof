@@ -1,0 +1,30 @@
+services:
+  # Development services
+  postgres:
+    image: ghcr.io/serverpod/postgres:16
+    ports:
+      - "8090:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: policyproof_cloud
+      POSTGRES_PASSWORD: "y93hq4hGgIIeHmocFmAVAXAkBEgYRyFz"
+    volumes:
+      - policyproof_cloud_data:/var/lib/postgresql/data
+
+
+  # Test services
+  postgres_test:
+    image: ghcr.io/serverpod/postgres:16
+    ports:
+      - "9090:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: policyproof_cloud_test
+      POSTGRES_PASSWORD: "G-5kmjtqaYUE8ubnH0KC0kE23igbz4qa"
+    volumes:
+      - policyproof_cloud_test_data:/var/lib/postgresql/data
+
+
+volumes:
+  policyproof_cloud_data:
+  policyproof_cloud_test_data:

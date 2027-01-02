@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PolicyProof — Deterministic Expense Policy Engine on Serverpod Cloud</title>
+  <style>
+    :root {
+      --bg: #070c18;
+      --surface: #0f172a;
+      --surface-2: #16213a;
+      --surface-3: #1e2c4a;
+      --border: #253456;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #6366f1;
+      --accent-hover: #818cf8;
+      --green: #10b981;
+      --green-bg: rgba(16, 185, 129, 0.14);
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.14);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.14);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    a { color: #a5b4fc; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    nav {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(7, 12, 24, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      max-width: 1120px; margin: 0 auto; padding: 0.9rem 1.25rem;
+      display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 0.65rem; cursor: pointer; }
+    .logo {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(135deg, #6366f1, #3b82f6);
+      display: grid; place-items: center; font-weight: 800; font-size: 0.95rem; color: #fff;
+    }
+    .brand-name { font-weight: 700; font-size: 1.05rem; letter-spacing: -0.01em; }
+    .brand-tag { font-size: 0.72rem; color: var(--muted); }
+    .nav-links { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
+    .nav-btn {
+      background: transparent; border: 1px solid transparent; color: var(--muted);
+      padding: 0.45rem 0.85rem; border-radius: 8px; font-size: 0.88rem; font-weight: 500; cursor: pointer;
+    }
+    .nav-btn:hover { color: var(--text); background: var(--surface-2); }
+    .nav-btn.active { color: #fff; background: var(--surface-2); border-color: var(--border); }
+    .health-pill {
+      font-size: 0.75rem; padding: 0.3rem 0.7rem; border-radius: 999px;
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
+    }
+    .health-pill.ok { border-color: rgba(16, 185, 129, 0.45); color: #34d399; }
+    main { max-width: 1120px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 1.4rem; margin-bottom: 1.25rem;
+    }
+    .card-subtle {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 1rem;
+    }
+    h1 { font-size: 2rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; }
+    h2 { font-size: 1.2rem; font-weight: 700; margin-bottom: 0.65rem; }
+    h3 { font-size: 0.98rem; font-weight: 600; margin-bottom: 0.5rem; }
+    .muted { color: var(--muted); }
+    .hero { padding: 2.25rem 1.75rem; background: linear-gradient(160deg, #0f172a 0%, #131f3a 100%); }
+    .hero p { max-width: 680px; color: var(--muted); margin-top: 0.75rem; font-size: 1rem; }
+    .btn-row { display: flex; gap: 0.7rem; flex-wrap: wrap; margin-top: 1.25rem; }
+    button {
+      font-family: inherit; cursor: pointer; border-radius: 8px; font-weight: 600; font-size: 0.88rem;
+      padding: 0.58rem 1rem; border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+    }
+    button:hover { border-color: var(--accent); }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.primary:hover { background: var(--accent-hover); }
+    button.success { background: var(--green); border-color: var(--green); color: #041b12; }
+    button.danger { background: rgba(239,68,68,0.16); border-color: rgba(239,68,68,0.45); color: #fca5a5; }
+    button.sm { padding: 0.35rem 0.65rem; font-size: 0.8rem; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.15rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.9rem; }
+    .split { display: grid; grid-template-columns: 300px 1fr; gap: 1.25rem; align-items: start; }
+    @media (max-width: 860px) { .split { grid-template-columns: 1fr; } }
+    label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 0.28rem; font-weight: 500; }
+    input, select, textarea {
+      width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text);
+      padding: 0.55rem 0.7rem; border-radius: 8px; font-size: 0.88rem; font-family: inherit;
+    }
+    input[type="checkbox"] { width: auto; }
+    .field-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.75rem; margin-bottom: 0.85rem; }
+    .badge {
+      display: inline-flex; align-items: center; padding: 0.18rem 0.55rem; border-radius: 999px;
+      font-size: 0.72rem; font-weight: 700; letter-spacing: 0.02em;
+    }
+    .badge.published, .badge.APPROVED { background: var(--green-bg); color: #34d399; border: 1px solid rgba(16,185,129,0.4); }
+    .badge.draft, .badge.NEEDS_FINANCE_REVIEW { background: var(--amber-bg); color: #fbbf24; border: 1px solid rgba(245,158,11,0.4); }
+    .badge.REJECTED { background: var(--red-bg); color: #f87171; border: 1px solid rgba(239,68,68,0.4); }
+    .list-item {
+      padding: 0.85rem; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2);
+      cursor: pointer; margin-bottom: 0.6rem;
+    }
+    .list-item:hover, .list-item.selected { border-color: var(--accent); background: var(--surface-3); }
+    .row-card {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 0.85rem; margin-bottom: 0.65rem;
+    }
+    .flex-between { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+    .notice {
+      padding: 0.75rem 1rem; border-radius: 10px; margin-bottom: 1rem; font-size: 0.88rem;
+      border: 1px solid var(--border); background: var(--surface-2);
+    }
+    .notice.ok { border-color: rgba(16,185,129,0.5); background: var(--green-bg); color: #a7f3d0; }
+    .notice.err { border-color: rgba(239,68,68,0.5); background: var(--red-bg); color: #fecaca; }
+    .verdict-card {
+      margin-top: 1rem; padding: 1.1rem; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+    .verdict-title { font-size: 1.15rem; font-weight: 800; margin-bottom: 0.35rem; }
+    .verdict-title.APPROVED { color: var(--green); }
+    .verdict-title.REJECTED { color: var(--red); }
+    .verdict-title.NEEDS_FINANCE_REVIEW { color: var(--amber); }
+    .table-wrap { overflow-x: auto; margin-top: 0.75rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td { text-align: left; padding: 0.55rem 0.65rem; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; font-size: 0.76rem; text-transform: uppercase; }
+    .hidden { display: none !important; }
+    footer {
+      max-width: 1120px; margin: 0 auto; padding: 1.5rem 1.25rem 3rem;
+      border-top: 1px solid var(--border); color: var(--muted); font-size: 0.8rem;
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;
+    }
+  </style>
+</head>
+<body>
+  <nav>
+    <div class="nav-inner">
+      <div class="brand" onclick="navigate('/')">
+        <div class="logo">P</div>
+        <div>
+          <div class="brand-name">PolicyProof</div>
+          <div class="brand-tag">Deterministic Policy Engine · Serverpod Cloud</div>
+        </div>
+      </div>
+      <div class="nav-links">
+        <button id="navHome" class="nav-btn" onclick="navigate('/')">Overview</button>
+        <button id="navCheck" class="nav-btn" onclick="navigate('/check')">Employee Check</button>
+        <button id="navFinance" class="nav-btn" onclick="navigate('/finance')">Finance Console</button>
+      </div>
+      <div id="healthPill" class="health-pill">Checking Serverpod...</div>
+    </div>
+  </nav>
+
+  <main>
+    <!-- OVERVIEW VIEW -->
+    <section id="viewHome" class="hidden">
+      <div class="card hero">
+        <span class="badge published">CodeStorm by IGDTUW · Live on Serverpod Cloud</span>
+        <h1 style="margin-top:0.75rem;">Deterministic expense policy verification — zero AI guessing at decision time.</h1>
+        <p>Finance teams author structured spending rules, run deterministic boundary tests, and publish immutable policy snapshots to Serverpod Cloud PostgreSQL. Employees verify claims with zero login and get instant 4-gate verdicts.</p>
+        <div class="btn-row">
+          <button class="primary" onclick="navigate('/check')">Check a Claim (Employee)</button>
+          <button onclick="navigate('/finance')">Open Finance Console</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Interactive 4-Gate Pipeline Preview (Live Dart Engine)</h2>
+        <p class="muted" style="font-size:0.88rem;margin-bottom:1rem;">Click any scenario below to run it directly against the Serverpod Dart backend (<code>POST /api/evaluate</code>):</p>
+        <div class="btn-row" style="margin-top:0;">
+          <button onclick="runHeroDemo('Meals', 24.50, 'USD', false, 'Sweetgreen', 'Team lunch')">Meals · $24.50 (No receipt)</button>
+          <button onclick="runHeroDemo('Meals', 92.00, 'USD', true, 'Steakhouse', 'Client dinner')">Over cap · $92.00</button>
+          <button onclick="runHeroDemo('Meals', 64.00, 'USD', true, 'Bistro', 'Client dinner with wine')">Client wine · $64.00</button>
+        </div>
+        <div id="heroDemoResult" class="verdict-card hidden">
+          <div id="heroDemoVerdict" class="verdict-title"></div>
+          <div id="heroDemoReason" style="font-size:0.9rem;"></div>
+          <div id="heroDemoMeta" class="muted" style="font-size:0.78rem;margin-top:0.4rem;"></div>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="card">
+          <h3>1. Finance Console</h3>
+          <p class="muted" style="font-size:0.86rem;">Create draft policies, configure category caps &amp; receipt thresholds, add manual-review clauses, and run boundary test suites.</p>
+        </div>
+        <div class="card">
+          <h3>2. Immutable Snapshots</h3>
+          <p class="muted" style="font-size:0.86rem;">Publishing freezes a versioned policy snapshot in Serverpod Cloud PostgreSQL so draft edits never leak to employees.</p>
+        </div>
+        <div class="card">
+          <h3>3. Employee Self-Check</h3>
+          <p class="muted" style="font-size:0.86rem;">Zero-login checker evaluates claims in fixed order: Clauses → Currency → Cap → Receipt, logging checks to PostgreSQL.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- EMPLOYEE CHECKER VIEW -->
+    <section id="viewCheck" class="hidden">
+      <div class="flex-between" style="margin-bottom:1rem;">
+        <div>
+          <h1 style="font-size:1.55rem;">Employee Claim Checker</h1>
+          <p class="muted" style="font-size:0.88rem;">No login required · Evaluates only published policy snapshots stored on Serverpod Cloud.</p>
+        </div>
+        <button class="sm" onclick="loadPublicPolicies()">Refresh Policies</button>
+      </div>
+
+      <div class="split">
+        <div class="card" style="margin-bottom:0;">
+          <h3>Published Policies</h3>
+          <div id="publicPolicyList" class="muted" style="font-size:0.86rem;">Loading published policies...</div>
+        </div>
+
+        <div>
+          <div id="publicPolicyEmpty" class="card muted">Select a published policy on the left to check an expense claim.</div>
+          <div id="publicPolicyWorkspace" class="hidden">
+            <div class="card">
+              <div class="flex-between">
+                <div>
+                  <h2 id="pubPolicyTitle" style="margin-bottom:0.2rem;"></h2>
+                  <div id="pubPolicyMeta" class="muted" style="font-size:0.84rem;"></div>
+                </div>
+                <span id="pubPolicyVersion" class="badge published"></span>
+              </div>
+              <div id="pubRulesSummary" class="grid-2" style="margin-top:1rem;"></div>
+            </div>
+
+            <div class="card">
+              <h3>Submit Expense Claim for Deterministic Check</h3>
+              <div id="pubQuickPresets" class="btn-row" style="margin-top:0.5rem;margin-bottom:1rem;"></div>
+
+              <form id="employeeCheckForm">
+                <div class="field-row">
+                  <div>
+                    <label for="chkCategory">Category</label>
+                    <input id="chkCategory" required />
+                  </div>
+                  <div>
+                    <label for="chkAmount">Amount</label>
+                    <input id="chkAmount" type="number" step="0.01" min="0.01" required />
+                  </div>
+                  <div>
+                    <label for="chkCurrency">Currency (ISO)</label>
+                    <input id="chkCurrency" maxlength="3" required />
+                  </div>
+                </div>
+                <div class="field-row">
+                  <div>
+                    <label for="chkMerchant">Merchant</label>
+                    <input id="chkMerchant" placeholder="e.g. Sweetgreen" />
+                  </div>
+                  <div>
+                    <label for="chkDescription">Description</label>
+                    <input id="chkDescription" placeholder="e.g. Team lunch" />
+                  </div>
+                </div>
+                <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:1rem;font-size:0.88rem;">
+                  <input id="chkReceipt" type="checkbox" />
+                  <label for="chkReceipt" style="margin:0;color:var(--text);">Receipt attached</label>
+                </div>
+                <button class="primary" type="submit">Check Claim Against Published Policy</button>
+              </form>
+
+              <div id="employeeResultBox" class="verdict-card hidden">
+                <div id="employeeVerdict" class="verdict-title"></div>
+                <div id="employeeReason" style="font-size:0.92rem;"></div>
+                <div id="employeeMeta" class="muted" style="font-size:0.78rem;margin-top:0.45rem;"></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="flex-between">
+                <h3>Recent Persisted Checks (PostgreSQL)</h3>
+                <span id="recentChecksCount" class="muted" style="font-size:0.8rem;"></span>
+              </div>
+              <div id="recentChecksList" class="table-wrap muted" style="font-size:0.84rem;">No checks recorded yet for this policy.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FINANCE CONSOLE VIEW -->
+    <section id="viewFinance" class="hidden">
+      <div id="financeLoginCard" class="card" style="max-width:460px;margin:2rem auto;">
+        <h2>Sign in to Finance Console</h2>
+        <p class="muted" style="font-size:0.86rem;margin-bottom:1rem;">Manage draft policies, run boundary test suites, and publish versioned snapshots to Serverpod PostgreSQL.</p>
+        <div class="notice">
+          <strong>CodeStorm Competition Demo Access:</strong> Use workspace password <code>codestorm-finance-demo</code> (separate from production credentials).
+        </div>
+        <div id="financeLoginError" class="notice err hidden"></div>
+        <form id="financeLoginForm">
+          <div style="margin-bottom:0.9rem;">
+            <label for="finPassword">Finance Admin Password</label>
+            <input id="finPassword" type="password" placeholder="Enter workspace password" required />
+          </div>
+          <button class="primary" type="submit" style="width:100%;">Continue to Finance Dashboard</button>
+        </form>
+      </div>
+
+      <div id="financeDashboard" class="hidden">
+        <div class="flex-between" style="margin-bottom:1rem;">
+          <div>
+            <h1 style="font-size:1.55rem;">Finance Policy Console</h1>
+            <p class="muted" style="font-size:0.88rem;">Draft, test, and publish immutable expense policy snapshots on Serverpod Cloud.</p>
+          </div>
+          <div style="display:flex;gap:0.5rem;">
+            <button class="primary" onclick="startNewPolicy()">+ New Policy</button>
+            <button onclick="financeLogout()">Sign Out</button>
+          </div>
+        </div>
+
+        <div id="financeBanner" class="notice hidden"></div>
+
+        <div class="split">
+          <div class="card" style="margin-bottom:0;">
+            <h3>All Policies</h3>
+            <div id="financePolicyList" class="muted" style="font-size:0.86rem;">Loading...</div>
+          </div>
+
+          <div class="card" style="margin-bottom:0;">
+            <div class="flex-between" style="margin-bottom:1rem;">
+              <div>
+                <h2 id="editorHeading" style="margin-bottom:0.15rem;">Policy Editor</h2>
+                <div id="editorStatusLine" class="muted" style="font-size:0.82rem;"></div>
+              </div>
+              <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
+                <button onclick="saveCurrentPolicy()">Save Draft</button>
+                <button onclick="runCurrentPolicyTests()">Run Boundary Tests</button>
+                <button class="success" onclick="publishCurrentPolicy()">Publish Policy</button>
+              </div>
+            </div>
+
+            <div class="field-row">
+              <div>
+                <label for="edName">Policy Name</label>
+                <input id="edName" placeholder="e.g. Q1 Meals & Travel Policy" />
+              </div>
+              <div>
+                <label for="edCompany">Company Name</label>
+                <input id="edCompany" placeholder="e.g. Northstar Labs" />
+              </div>
+              <div>
+                <label for="edCurrency">Currency (3-letter ISO)</label>
+                <input id="edCurrency" value="USD" maxlength="3" />
+              </div>
+            </div>
+
+            <div style="margin-top:1.1rem;">
+              <div class="flex-between" style="margin-bottom:0.5rem;">
+                <h3>Category Rules</h3>
+                <button class="sm" type="button" onclick="addRuleRow()">+ Add Rule</button>
+              </div>
+              <div id="rulesContainer"></div>
+            </div>
+
+            <div style="margin-top:1.1rem;">
+              <div class="flex-between" style="margin-bottom:0.5rem;">
+                <h3>Manual-Review Clauses</h3>
+                <button class="sm" type="button" onclick="addClauseRow()">+ Add Clause</button>
+              </div>
+              <div id="clausesContainer"></div>
+            </div>
+
+            <div style="margin-top:1.1rem;">
+              <div class="flex-between" style="margin-bottom:0.5rem;">
+                <h3>Boundary Test Claims</h3>
+                <button class="sm" type="button" onclick="addTestRow()">+ Add Test Claim</button>
+              </div>
+              <div id="testsContainer"></div>
+            </div>
+
+            <div id="testResultsPanel" class="card-subtle hidden" style="margin-top:1.1rem;">
+              <div class="flex-between">
+                <h3>Deterministic Test Suite Results</h3>
+                <span id="testResultsBadge" class="badge"></span>
+              </div>
+              <div id="testResultsTable" class="table-wrap"></div>
+            </div>
+
+            <div id="publishedLinkPanel" class="notice ok hidden" style="margin-top:1rem;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div>PolicyProof · Deterministic 4-Gate Expense Policy Verification</div>
+    <div>Deployed on Serverpod Cloud (Dart + PostgreSQL) for CodeStorm by IGDTUW</div>
+  </footer>
+
+  <script>
+    let currentRoute = '/';
+    let financeSessionToken = sessionStorage.getItem('pp_finance_token') || '';
+    let financePolicies = [];
+    let activeFinancePolicyId = null;
+    let publicPolicies = [];
+    let activePublicPolicyId = null;
+
+    function apiHeaders(extra = {}) {
+      const headers = { 'Content-Type': 'application/json', ...extra };
+      if (financeSessionToken) headers['X-Finance-Session'] = financeSessionToken;
+      return headers;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    async function checkHealth() {
+      const pill = document.getElementById('healthPill');
+      try {
+        const res = await fetch('/api/health');
+        const data = await res.json();
+        if (data.ok) {
+          pill.textContent = 'Serverpod + Postgres Live';
+          pill.classList.add('ok');
+        } else {
+          pill.textContent = 'Health Check Error';
+        }
+      } catch {
+        pill.textContent = 'API Unreachable';
+      }
+    }
+
+    function navigate(path) {
+      history.pushState({}, '', path);
+      renderRoute();
+    }
+
+    function renderRoute() {
+      const path = window.location.pathname || '/';
+      currentRoute = path;
+      document.getElementById('viewHome').classList.add('hidden');
+      document.getElementById('viewCheck').classList.add('hidden');
+      document.getElementById('viewFinance').classList.add('hidden');
+      document.getElementById('navHome').classList.remove('active');
+      document.getElementById('navCheck').classList.remove('active');
+      document.getElementById('navFinance').classList.remove('active');
+
+      if (path.startsWith('/finance')) {
+        document.getElementById('viewFinance').classList.remove('hidden');
+        document.getElementById('navFinance').classList.add('active');
+        initFinanceView();
+      } else if (path.startsWith('/check')) {
+        document.getElementById('viewCheck').classList.remove('hidden');
+        document.getElementById('navCheck').classList.add('active');
+        const parts = path.split('/').filter(Boolean);
+        const requestedId = parts.length >= 2 ? parts[1] : null;
+        loadPublicPolicies(requestedId);
+      } else {
+        document.getElementById('viewHome').classList.remove('hidden');
+        document.getElementById('navHome').classList.add('active');
+      }
+    }
+
+    window.addEventListener('popstate', renderRoute);
+
+    async function runHeroDemo(category, amount, currency, hasReceipt, merchant, description) {
+      const res = await fetch('/api/evaluate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ claim: { category, amount, currency, hasReceipt, merchant, description } })
+      });
+      const data = await res.json();
+      const box = document.getElementById('heroDemoResult');
+      const v = document.getElementById('heroDemoVerdict');
+      box.classList.remove('hidden');
+      v.className = 'verdict-title ' + (data.decision || 'REJECTED');
+      v.textContent = data.decision || 'ERROR';
+      document.getElementById('heroDemoReason').textContent = data.reason || data.error || '';
+      document.getElementById('heroDemoMeta').textContent =
+        `Evaluated live by ${data.evaluatedBy || 'serverpod-dart-engine'} · Input: ${category} ${currency} ${amount.toFixed(2)} (receipt: ${hasReceipt ? 'yes' : 'no'})`;
+    }
+
+    // ---------------- EMPLOYEE PUBLIC CHECKER ----------------
+    async function loadPublicPolicies(preferredId = null) {
+      const listEl = document.getElementById('publicPolicyList');
+      listEl.textContent = 'Loading published policies...';
+      try {
+        const res = await fetch('/api/public/policies');
+        const data = await res.json();
+        publicPolicies = data.policies || [];
+        if (publicPolicies.length === 0) {
+          listEl.innerHTML = '<div class="muted">No published policies yet. Publish one from Finance Console.</div>';
+          document.getElementById('publicPolicyWorkspace').classList.add('hidden');
+          document.getElementById('publicPolicyEmpty').classList.remove('hidden');
+          return;
+        }
+        renderPublicPolicyList();
+        const targetId = preferredId && publicPolicies.some(p => p.id === preferredId)
+          ? preferredId
+          : (activePublicPolicyId && publicPolicies.some(p => p.id === activePublicPolicyId)
+              ? activePublicPolicyId
+              : publicPolicies[0].id);
+        selectPublicPolicy(targetId);
+      } catch (e) {
+        listEl.innerHTML = '<div class="notice err">Failed to load policies.</div>';
+      }
+    }
+
+    function renderPublicPolicyList() {
+      const listEl = document.getElementById('publicPolicyList');
+      listEl.innerHTML = publicPolicies.map(p => `
+        <div class="list-item ${p.id === activePublicPolicyId ? 'selected' : ''}" onclick="selectPublicPolicy('${escapeHtml(p.id)}')">
+          <div class="flex-between">
+            <strong style="font-size:0.9rem;">${escapeHtml(p.name)}</strong>
+            <span class="badge published">v${p.version}</span>
+          </div>
+          <div class="muted" style="font-size:0.78rem;margin-top:0.2rem;">${escapeHtml(p.companyName)} · ${escapeHtml(p.currency)} · ${(p.rules || []).length} rules</div>
+        </div>
+      `).join('');
+    }
+
+    async function selectPublicPolicy(id) {
+      activePublicPolicyId = id;
+      renderPublicPolicyList();
+      document.getElementById('publicPolicyEmpty').classList.add('hidden');
+      document.getElementById('publicPolicyWorkspace').classList.remove('hidden');
+      document.getElementById('employeeResultBox').classList.add('hidden');
+
+      const res = await fetch('/api/public/policies/' + encodeURIComponent(id));
+      const data = await res.json();
+      const policy = data.policy;
+      const checks = data.recentChecks || [];
+
+      document.getElementById('pubPolicyTitle').textContent = policy.name;
+      document.getElementById('pubPolicyMeta').textContent = `${policy.companyName} · Currency: ${policy.currency}`;
+      document.getElementById('pubPolicyVersion').textContent = `Published v${policy.version}`;
+
+      const rulesHtml = (policy.rules || []).map(r => {
+        const rec = r.receiptRequiredAbove === null ? 'No receipt required'
+          : (r.receiptRequiredAbove === 0 ? 'Receipt always required' : `Receipt required > ${policy.currency} ${Number(r.receiptRequiredAbove).toFixed(2)}`);
+        return `<div class="card-subtle"><strong>${escapeHtml(r.category)}</strong><div class="muted" style="font-size:0.82rem;">Max ${escapeHtml(policy.currency)} ${Number(r.maxAmount).toFixed(2)} · ${escapeHtml(rec)}</div></div>`;
+      }).join('');
+      const clausesHtml = (policy.unsupportedClauses || []).map(c =>
+        `<div class="card-subtle"><strong>Clause: ${escapeHtml(c.title)}</strong><div class="muted" style="font-size:0.82rem;">Keywords: ${escapeHtml((c.triggerKeywords || []).join(', '))}</div></div>`
+      ).join('');
+      document.getElementById('pubRulesSummary').innerHTML = rulesHtml + clausesHtml;
+
+      const firstRule = (policy.rules || [])[0] || { category: 'Meals', maxAmount: 75, receiptRequiredAbove: 25 };
+      const firstClauseKw = ((policy.unsupportedClauses || [])[0]?.triggerKeywords || ['wine'])[0];
+      document.getElementById('chkCategory').value = firstRule.category;
+      document.getElementById('chkCurrency').value = policy.currency;
+      document.getElementById('chkAmount').value = Number(firstRule.maxAmount).toFixed(2);
+      document.getElementById('chkReceipt').checked = true;
+
+      document.getElementById('pubQuickPresets').innerHTML = `
+        <button type="button" class="sm" onclick="fillEmployeeClaim('${escapeHtml(firstRule.category)}', ${firstRule.maxAmount}, '${escapeHtml(policy.currency)}', true, 'Demo Vendor', 'Exact cap boundary test')">Test Approval Boundary (${firstRule.maxAmount})</button>
+        <button type="button" class="sm" onclick="fillEmployeeClaim('${escapeHtml(firstRule.category)}', ${(Number(firstRule.maxAmount) + 0.01).toFixed(2)}, '${escapeHtml(policy.currency)}', true, 'Demo Vendor', 'Over cap rejection test')">Test Rejection Boundary (${(Number(firstRule.maxAmount) + 0.01).toFixed(2)})</button>
+        <button type="button" class="sm" onclick="fillEmployeeClaim('${escapeHtml(firstRule.category)}', ${(Number(firstRule.maxAmount) * 0.5).toFixed(2)}, '${escapeHtml(policy.currency)}', true, 'Demo Vendor', 'Contains ${escapeHtml(firstClauseKw)}')">Test Manual Review (${escapeHtml(firstClauseKw)})</button>
+      `;
+
+      renderRecentChecks(checks);
+    }
+
+    function fillEmployeeClaim(category, amount, currency, hasReceipt, merchant, description) {
+      document.getElementById('chkCategory').value = category;
+      document.getElementById('chkAmount').value = amount;
+      document.getElementById('chkCurrency').value = currency;
+      document.getElementById('chkReceipt').checked = hasReceipt;
+      document.getElementById('chkMerchant').value = merchant;
+      document.getElementById('chkDescription').value = description;
+    }
+
+    function renderRecentChecks(checks) {
+      document.getElementById('recentChecksCount').textContent = `${checks.length} recorded`;
+      const el = document.getElementById('recentChecksList');
+      if (!checks.length) {
+        el.innerHTML = '<div class="muted">No checks recorded yet for this policy.</div>';
+        return;
+      }
+      el.innerHTML = `
+        <table>
+          <thead><tr><th>Claim</th><th>Receipt</th><th>Verdict</th><th>Reason</th></tr></thead>
+          <tbody>
+            ${checks.map(c => `
+              <tr>
+                <td>${escapeHtml(c.claim.category)} · ${escapeHtml(c.claim.currency)} ${Number(c.claim.amount).toFixed(2)}</td>
+                <td>${c.claim.hasReceipt ? 'Yes' : 'No'}</td>
+                <td><span class="badge ${escapeHtml(c.result.decision)}">${escapeHtml(c.result.decision)}</span></td>
+                <td class="muted">${escapeHtml(c.result.reason)}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    document.getElementById('employeeCheckForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!activePublicPolicyId) return;
+      const payload = {
+        claim: {
+          category: document.getElementById('chkCategory').value,
+          amount: parseFloat(document.getElementById('chkAmount').value),
+          currency: document.getElementById('chkCurrency').value,
+          hasReceipt: document.getElementById('chkReceipt').checked,
+          merchant: document.getElementById('chkMerchant').value,
+          description: document.getElementById('chkDescription').value
+        }
+      };
+      const res = await fetch('/api/public/policies/' + encodeURIComponent(activePublicPolicyId) + '/check', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      const box = document.getElementById('employeeResultBox');
+      box.classList.remove('hidden');
+      const v = document.getElementById('employeeVerdict');
+      if (data.evaluation) {
+        v.className = 'verdict-title ' + data.evaluation.decision;
+        v.textContent = data.evaluation.decision;
+        document.getElementById('employeeReason').textContent = data.evaluation.reason;
+        document.getElementById('employeeMeta').textContent =
+          `Saved to Serverpod PostgreSQL (Check ID: ${data.check.id}) · Policy v${data.policyVersion}`;
+        // Refresh persisted checks list
+        const detailRes = await fetch('/api/public/policies/' + encodeURIComponent(activePublicPolicyId));
+        const detailData = await detailRes.json();
+        renderRecentChecks(detailData.recentChecks || []);
+      } else {
+        v.className = 'verdict-title REJECTED';
+        v.textContent = 'ERROR';
+        document.getElementById('employeeReason').textContent = data.error || 'Request failed';
+      }
+    });
+
+    // ---------------- FINANCE CONSOLE ----------------
+    async function initFinanceView() {
+      const res = await fetch('/api/finance/auth', { headers: apiHeaders() });
+      const data = await res.json();
+      if (data.authenticated) {
+        document.getElementById('financeLoginCard').classList.add('hidden');
+        document.getElementById('financeDashboard').classList.remove('hidden');
+        await loadFinancePolicies();
+      } else {
+        document.getElementById('financeLoginCard').classList.remove('hidden');
+        document.getElementById('financeDashboard').classList.add('hidden');
+      }
+    }
+
+    document.getElementById('financeLoginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('financeLoginError');
+      errEl.classList.add('hidden');
+      const password = document.getElementById('finPassword').value;
+      const res = await fetch('/api/finance/auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password })
+      });
+      const data = await res.json();
+      if (res.ok && data.authenticated) {
+        financeSessionToken = data.sessionToken || '';
+        sessionStorage.setItem('pp_finance_token', financeSessionToken);
+        document.getElementById('finPassword').value = '';
+        initFinanceView();
+      } else {
+        errEl.textContent = data.error || 'Login failed.';
+        errEl.classList.remove('hidden');
+      }
+    });
+
+    async function financeLogout() {
+      await fetch('/api/finance/auth', { method: 'DELETE', headers: apiHeaders() });
+      financeSessionToken = '';
+      sessionStorage.removeItem('pp_finance_token');
+      initFinanceView();
+    }
+
+    function showFinanceBanner(msg, type = 'ok') {
+      const el = document.getElementById('financeBanner');
+      el.className = 'notice ' + type;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+
+    async function loadFinancePolicies(selectId = null) {
+      const res = await fetch('/api/finance/policies', { headers: apiHeaders() });
+      if (res.status === 401) {
+        initFinanceView();
+        return;
+      }
+      const data = await res.json();
+      financePolicies = data.policies || [];
+      renderFinancePolicyList();
+
+      const targetId = selectId || activeFinancePolicyId || (financePolicies[0] && financePolicies[0].id);
+      if (targetId && financePolicies.some(p => p.id === targetId)) {
+        loadPolicyIntoEditor(financePolicies.find(p => p.id === targetId));
+      } else {
+        startNewPolicy();
+      }
+    }
+
+    function renderFinancePolicyList() {
+      const el = document.getElementById('financePolicyList');
+      if (!financePolicies.length) {
+        el.innerHTML = '<div class="muted">No policies yet. Click "+ New Policy".</div>';
+        return;
+      }
+      el.innerHTML = financePolicies.map(p => `
+        <div class="list-item ${p.id === activeFinancePolicyId ? 'selected' : ''}" onclick="selectFinancePolicy('${escapeHtml(p.id)}')">
+          <div class="flex-between">
+            <strong style="font-size:0.88rem;">${escapeHtml(p.name)}</strong>
+            <span class="badge ${escapeHtml(p.status)}">${escapeHtml(p.status)}${p.version ? ' v' + p.version : ''}</span>
+          </div>
+          <div class="muted" style="font-size:0.76rem;margin-top:0.2rem;">${escapeHtml(p.companyName)} · ${escapeHtml(p.currency)} · ${(p.rules || []).length} rules</div>
+        </div>
+      `).join('');
+    }
+
+    function selectFinancePolicy(id) {
+      const p = financePolicies.find(x => x.id === id);
+      if (p) loadPolicyIntoEditor(p);
+    }
+
+    function startNewPolicy() {
+      activeFinancePolicyId = null;
+      renderFinancePolicyList();
+      document.getElementById('editorHeading').textContent = 'New Policy Draft';
+      document.getElementById('editorStatusLine').textContent = 'Unsaved draft — save before running tests or publishing.';
+      document.getElementById('edName').value = '';
+      document.getElementById('edCompany').value = 'CodeStorm Demo Co';
+      document.getElementById('edCurrency').value = 'USD';
+      document.getElementById('rulesContainer').innerHTML = '';
+      document.getElementById('clausesContainer').innerHTML = '';
+      document.getElementById('testsContainer').innerHTML = '';
+      document.getElementById('testResultsPanel').classList.add('hidden');
+      document.getElementById('publishedLinkPanel').classList.add('hidden');
+      addRuleRow({ id: 'rule-meals', category: 'Meals', maxAmount: 60, receiptRequiredAbove: 20, notes: 'Meals cap' });
+      addClauseRow({ id: 'clause-alcohol', title: 'Alcohol Review', triggerKeywords: ['alcohol', 'wine'], reason: 'Manual finance approval required.' });
+      addTestRow({ id: 'test-1', label: 'At cap ($60, receipt)', category: 'Meals', amount: 60, currency: 'USD', hasReceipt: true, description: 'Team lunch', expectedDecision: 'APPROVED' });
+      addTestRow({ id: 'test-2', label: 'Over cap ($60.01, receipt)', category: 'Meals', amount: 60.01, currency: 'USD', hasReceipt: true, description: 'Over limit', expectedDecision: 'REJECTED' });
+    }
+
+    function loadPolicyIntoEditor(p) {
+      activeFinancePolicyId = p.id;
+      renderFinancePolicyList();
+      document.getElementById('editorHeading').textContent = p.name;
+      document.getElementById('editorStatusLine').textContent =
+        `ID: ${p.id} · Status: ${p.status.toUpperCase()} · Published Version: ${p.version || 0}`;
+      document.getElementById('edName').value = p.name;
+      document.getElementById('edCompany').value = p.companyName;
+      document.getElementById('edCurrency').value = p.currency;
+      document.getElementById('rulesContainer').innerHTML = '';
+      document.getElementById('clausesContainer').innerHTML = '';
+      document.getElementById('testsContainer').innerHTML = '';
+      document.getElementById('testResultsPanel').classList.add('hidden');
+
+      (p.rules || []).forEach(addRuleRow);
+      (p.unsupportedClauses || []).forEach(addClauseRow);
+      (p.testClaims || []).forEach(addTestRow);
+
+      const pubPanel = document.getElementById('publishedLinkPanel');
+      if (p.publishedSnapshot) {
+        pubPanel.classList.remove('hidden');
+        pubPanel.innerHTML = `Published (v${p.version}) — Employees can check claims without login at <a href="/check/${escapeHtml(p.id)}" onclick="event.preventDefault();navigate('/check/${escapeHtml(p.id)}')">/check/${escapeHtml(p.id)}</a>`;
+      } else {
+        pubPanel.classList.add('hidden');
+      }
+    }
+
+    function addRuleRow(rule = {}) {
+      const div = document.createElement('div');
+      div.className = 'row-card rule-row';
+      const id = rule.id || ('rule-' + Math.random().toString(36).slice(2, 7));
+      const thresholdVal = rule.receiptRequiredAbove === null || rule.receiptRequiredAbove === undefined
+        ? '' : rule.receiptRequiredAbove;
+      div.innerHTML = `
+        <input type="hidden" class="r-id" value="${escapeHtml(id)}" />
+        <div class="field-row" style="margin-bottom:0.4rem;">
+          <div><label>Category</label><input class="r-cat" value="${escapeHtml(rule.category || '')}" placeholder="Meals" /></div>
+          <div><label>Max Amount</label><input class="r-max" type="number" step="0.01" min="0.01" value="${rule.maxAmount ?? 50}" /></div>
+          <div><label>Receipt Above (blank=never, 0=always)</label><input class="r-rec" type="number" step="0.01" min="0" value="${escapeHtml(thresholdVal)}" placeholder="25" /></div>
+        </div>
+        <div class="flex-between">
+          <input class="r-notes" value="${escapeHtml(rule.notes || '')}" placeholder="Optional policy note" style="flex:1;" />
+          <button type="button" class="sm danger" onclick="this.closest('.rule-row').remove()">Remove</button>
+        </div>
+      `;
+      document.getElementById('rulesContainer').appendChild(div);
+    }
+
+    function addClauseRow(clause = {}) {
+      const div = document.createElement('div');
+      div.className = 'row-card clause-row';
+      const id = clause.id || ('clause-' + Math.random().toString(36).slice(2, 7));
+      const kws = Array.isArray(clause.triggerKeywords) ? clause.triggerKeywords.join(', ') : '';
+      div.innerHTML = `
+        <input type="hidden" class="c-id" value="${escapeHtml(id)}" />
+        <div class="field-row" style="margin-bottom:0.4rem;">
+          <div><label>Clause Title</label><input class="c-title" value="${escapeHtml(clause.title || '')}" placeholder="Alcohol Review" /></div>
+          <div><label>Keywords (comma-separated)</label><input class="c-kws" value="${escapeHtml(kws)}" placeholder="alcohol, wine" /></div>
+        </div>
+        <div class="flex-between">
+          <input class="c-reason" value="${escapeHtml(clause.reason || '')}" placeholder="Reason for manual review" style="flex:1;" />
+          <button type="button" class="sm danger" onclick="this.closest('.clause-row').remove()">Remove</button>
+        </div>
+      `;
+      document.getElementById('clausesContainer').appendChild(div);
+    }
+
+    function addTestRow(tc = {}) {
+      const div = document.createElement('div');
+      div.className = 'row-card test-row';
+      const id = tc.id || ('test-' + Math.random().toString(36).slice(2, 7));
+      div.innerHTML = `
+        <input type="hidden" class="t-id" value="${escapeHtml(id)}" />
+        <div class="field-row" style="margin-bottom:0.4rem;">
+          <div><label>Label</label><input class="t-label" value="${escapeHtml(tc.label || '')}" placeholder="Exact cap test" /></div>
+          <div><label>Category</label><input class="t-cat" value="${escapeHtml(tc.category || 'Meals')}" /></div>
+          <div><label>Amount</label><input class="t-amt" type="number" step="0.01" min="0.01" value="${tc.amount ?? 50}" /></div>
+          <div><label>Currency</label><input class="t-cur" value="${escapeHtml(tc.currency || document.getElementById('edCurrency').value || 'USD')}" maxlength="3" /></div>
+        </div>
+        <div class="field-row" style="margin-bottom:0.4rem;">
+          <div><label>Description</label><input class="t-desc" value="${escapeHtml(tc.description || '')}" placeholder="Expense description" /></div>
+          <div><label>Expected Verdict</label>
+            <select class="t-exp">
+              <option value="APPROVED" ${tc.expectedDecision === 'APPROVED' ? 'selected' : ''}>APPROVED</option>
+              <option value="REJECTED" ${tc.expectedDecision === 'REJECTED' ? 'selected' : ''}>REJECTED</option>
+              <option value="NEEDS_FINANCE_REVIEW" ${tc.expectedDecision === 'NEEDS_FINANCE_REVIEW' ? 'selected' : ''}>NEEDS_FINANCE_REVIEW</option>
+            </select>
+          </div>
+          <div style="display:flex;align-items:end;gap:0.5rem;">
+            <label style="display:flex;align-items:center;gap:0.35rem;margin-bottom:0.55rem;color:var(--text);">
+              <input type="checkbox" class="t-rec" ${tc.hasReceipt ? 'checked' : ''} /> Receipt
+            </label>
+            <button type="button" class="sm danger" style="margin-bottom:0.35rem;" onclick="this.closest('.test-row').remove()">Remove</button>
+          </div>
+        </div>
+      `;
+      document.getElementById('testsContainer').appendChild(div);
+    }
+
+    function collectEditorPayload() {
+      const rules = Array.from(document.querySelectorAll('.rule-row')).map(row => {
+        const rawRec = row.querySelector('.r-rec').value.trim();
+        return {
+          id: row.querySelector('.r-id').value,
+          category: row.querySelector('.r-cat').value.trim(),
+          maxAmount: parseFloat(row.querySelector('.r-max').value),
+          receiptRequiredAbove: rawRec === '' ? null : parseFloat(rawRec),
+          notes: row.querySelector('.r-notes').value.trim()
+        };
+      }).filter(r => r.category && !Number.isNaN(r.maxAmount));
+
+      const unsupportedClauses = Array.from(document.querySelectorAll('.clause-row')).map(row => ({
+        id: row.querySelector('.c-id').value,
+        title: row.querySelector('.c-title').value.trim(),
+        triggerKeywords: row.querySelector('.c-kws').value.split(',').map(s => s.trim()).filter(Boolean),
+        reason: row.querySelector('.c-reason').value.trim()
+      })).filter(c => c.title && c.triggerKeywords.length);
+
+      const testClaims = Array.from(document.querySelectorAll('.test-row')).map(row => ({
+        id: row.querySelector('.t-id').value,
+        label: row.querySelector('.t-label').value.trim() || 'Test claim',
+        category: row.querySelector('.t-cat').value.trim(),
+        amount: parseFloat(row.querySelector('.t-amt').value),
+        currency: row.querySelector('.t-cur').value.trim().toUpperCase(),
+        hasReceipt: row.querySelector('.t-rec').checked,
+        merchant: '',
+        description: row.querySelector('.t-desc').value.trim(),
+        expectedDecision: row.querySelector('.t-exp').value
+      })).filter(t => t.category && !Number.isNaN(t.amount));
+
+      return {
+        name: document.getElementById('edName').value.trim(),
+        companyName: document.getElementById('edCompany').value.trim() || 'Acme Corp',
+        currency: document.getElementById('edCurrency').value.trim().toUpperCase() || 'USD',
+        rules,
+        unsupportedClauses,
+        testClaims
+      };
+    }
+
+    async function saveCurrentPolicy() {
+      const payload = collectEditorPayload();
+      if (!payload.name || !payload.rules.length) {
+        showFinanceBanner('Policy name and at least one category rule are required.', 'err');
+        return null;
+      }
+      const isNew = !activeFinancePolicyId;
+      const url = isNew ? '/api/finance/policies' : '/api/finance/policies/' + encodeURIComponent(activeFinancePolicyId);
+      const res = await fetch(url, {
+        method: isNew ? 'POST' : 'PUT',
+        headers: apiHeaders(),
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showFinanceBanner(data.error || 'Failed to save policy.', 'err');
+        return null;
+      }
+      activeFinancePolicyId = data.policy.id;
+      showFinanceBanner(`Saved "${data.policy.name}" to Serverpod Cloud PostgreSQL.`, 'ok');
+      await loadFinancePolicies(data.policy.id);
+      return data.policy;
+    }
+
+    async function runCurrentPolicyTests() {
+      const saved = await saveCurrentPolicy();
+      if (!saved) return;
+      const res = await fetch('/api/finance/policies/' + encodeURIComponent(saved.id) + '/test', {
+        method: 'POST',
+        headers: apiHeaders()
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showFinanceBanner(data.error || 'Failed to run tests.', 'err');
+        return;
+      }
+      const summary = data.testSummary;
+      const panel = document.getElementById('testResultsPanel');
+      panel.classList.remove('hidden');
+      const badge = document.getElementById('testResultsBadge');
+      badge.className = 'badge ' + (summary.failed === 0 ? 'APPROVED' : 'REJECTED');
+      badge.textContent = `${summary.passed}/${summary.total} Passed`;
+      document.getElementById('testResultsTable').innerHTML = `
+        <table>
+          <thead><tr><th>Scenario</th><th>Expected</th><th>Actual</th><th>Status</th><th>Reason</th></tr></thead>
+          <tbody>
+            ${(summary.results || []).map(r => `
+              <tr>
+                <td>${escapeHtml(r.testClaim.label)}</td>
+                <td>${escapeHtml(r.testClaim.expectedDecision)}</td>
+                <td><span class="badge ${escapeHtml(r.actual.decision)}">${escapeHtml(r.actual.decision)}</span></td>
+                <td>${r.passed ? 'PASS' : 'FAIL'}</td>
+                <td class="muted">${escapeHtml(r.actual.reason)}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    async function publishCurrentPolicy() {
+      const saved = await saveCurrentPolicy();
+      if (!saved) return;
+      const res = await fetch('/api/finance/policies/' + encodeURIComponent(saved.id) + '/publish', {
+        method: 'POST',
+        headers: apiHeaders()
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showFinanceBanner(data.error || 'Failed to publish policy.', 'err');
+        return;
+      }
+      showFinanceBanner(`Published "${data.policy.name}" (Version ${data.policy.version}) to Serverpod Cloud PostgreSQL!`, 'ok');
+      await loadFinancePolicies(data.policy.id);
+    }
+
+    checkHealth();
+    renderRoute();
+  </script>
+</body>
+</html>

@@ -212,3 +212,32 @@ PolicyProof is deployed on **Vercel** directly from the `main` branch of `sahilb
 - **Production Branch:** `main`
 - **Environment Variables:** Configure the 5 required variables (`SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `FINANCE_ADMIN_PASSWORD`, `FINANCE_SESSION_SECRET`, `MCP_API_KEY`) plus `NEXT_PUBLIC_APP_URL` in Vercel **Project Settings → Environment Variables** for Production (and Preview as appropriate).
 - **Redeployment:** Any push to `main` triggers a new Production deployment; after updating environment variables in Vercel, trigger a **Redeploy** so the new configuration takes effect.
+
+---
+
+## 9. Serverpod Cloud Deployment (CodeStorm by IGDTUW)
+
+The `codestorm-serverpod` branch includes a full Dart/Serverpod 4.2 port of PolicyProof in `policyproof_cloud/`, deployed on **Serverpod Cloud** (project ID `policyproof-codestorm`, configured in `scloud.yaml`) with its own managed PostgreSQL database — completely isolated from the production Vercel app and Supabase database.
+
+- **Backend Runtime:** Dart 3.13 + Serverpod 4.2.0 (`policyproof_cloud/policyproof_cloud_server/`)
+- **Database:** Serverpod Cloud managed PostgreSQL (`pp_policies`, `pp_claim_checks`, `pp_sessions`)
+- **Frontend:** Dark-navy Single-Page App (`web/app/index.html`) served directly via Serverpod `SpaRoute`
+
+### What Runs on Serverpod Cloud
+- **Deterministic 4-Gate Rule Engine (`lib/src/rule_engine/policy_rule_engine.dart`):** Full Dart port of PolicyProof's zero-AI evaluator (Manual-review clauses → Currency → Category & cap → Receipt threshold) plus boundary test runner.
+- **PostgreSQL Persistence (`lib/src/store/policy_store.dart`):** Stores policy drafts, immutable versioned published snapshots, Finance sessions, and persisted employee claim checks.
+- **REST API Routes (`lib/src/web/routes/policyproof_api_routes.dart`):**
+  - `GET /api/health` — Live Serverpod + PostgreSQL health check
+  - `POST /api/evaluate` — Stateless deterministic claim evaluator
+  - `GET/POST/DELETE /api/finance/auth` — Protected Finance Console session auth
+  - `GET/POST /api/finance/policies`, `GET/PUT/DELETE /api/finance/policies/:id`, `POST /api/finance/policies/:id/test`, `POST /api/finance/policies/:id/publish`
+  - `GET /api/public/policies`, `GET /api/public/policies/:id`, `POST /api/public/policies/:id/check`
+
+### Local Verification & Redeploy (No Secrets Committed)
+```bash
+cd policyproof_cloud/policyproof_cloud_server
+dart analyze
+dart test test/rule_engine_test.dart
+serverpod cloud deploy
+```
+Configure any custom Finance password via `serverpod cloud password set financeAdminPassword "<your-secret>"` (never commit `config/passwords.yaml`).
